@@ -13,7 +13,7 @@ repositories {
 
 dependencies {
     implementation(platform("io.github.qishr:cascara-meta-bom:$cascara_version"))
-    api 'net.java.dev.jna:jna:5.7.0'
+    api 'net.java.dev.jna:jna:5.7.0:jpms'
 }
 
 
@@ -22,4 +22,14 @@ java {
     sourceCompatibility = JavaVersion.VERSION_17
     withSourcesJar()
     withJavadocJar()
+}
+
+
+tasks.register('buildModule') {
+    group = 'build'
+    description = 'Builds cascara-macos-files'
+
+    dependsOn(
+        tasks.named('build')
+    )
 }

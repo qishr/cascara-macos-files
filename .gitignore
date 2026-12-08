@@ -1,3 +1,17 @@
+# Project
+build
+bin
+.classpath
+.gradle
+.idea
+.settings
+.project
+.vscode/bookmarks.json
+
+# Profiling
+*.jfr;
+*.hprof
+
 # Compiled class file
 *.class
 
@@ -17,10 +31,12 @@
 *.zip
 *.tar.gz
 *.rar
+*.vsix
+*.dmg
 
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
-/.gradle
-.project
-.settings/org.eclipse.jdt.core.prefs
+
+.DS_Store
+*.tmp

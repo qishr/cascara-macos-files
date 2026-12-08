@@ -15,26 +15,21 @@ package io.github.qishr.cascara.macos.files;
 
 import com.sun.jna.*;
 import com.sun.jna.ptr.IntByReference;
+import java.net.URI;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+/**
+ * Listens for macOS Carbon framework Apple Events and calls a handler method set up via setHandler.
+ */
 public class MacosOpenFileListener {
-    static String uri = null;
     static OpenFileHandler openFileHandler = null;
-
-    public interface Foundation extends Library {
-        Foundation INSTANCE = Native.load("Foundation", Foundation.class);
-        Pointer objc_getClass(String className);
-        Pointer sel_registerName(String selectorName);
-        Pointer objc_msgSend(Pointer receiver, Pointer selector, Object... args);
-    }
 
     /**
      * Interface for macOS Carbon framework Apple Event handling.
-     * This is your original shape, plus AEGetParamPtr added.
      */
-    public interface Carbon extends Library {
+    private interface Carbon extends Library {
         Carbon INSTANCE = Native.load("Carbon", Carbon.class);
 
         int AEInstallEventHandler(int eventClass,
@@ -72,39 +67,47 @@ public class MacosOpenFileListener {
 
     public static class AEDesc extends Structure {
         public int descriptorType;
+        @SuppressWarnings("exports")
         public Pointer dataHandle;
         @Override protected List<String> getFieldOrder() {
             return List.of("descriptorType", "dataHandle");
         }
     }
 
+    /**
+     * Functional interface for the handler method.
+     */
     @FunctionalInterface
     public interface OpenFileHandler {
-        void openFile(String uriString);
+        void openUri(URI uriString);
     }
 
+    @SuppressWarnings("exports")
     public static final Callback ODOC_CALLBACK = new Callback() {
+        @SuppressWarnings("unused")
         public int callback(Pointer appleEvent, Pointer reply, Pointer refcon) {
             extractPath(appleEvent);
             return 0;
         }
     };
 
+    @SuppressWarnings("exports")
     public static final Callback GURL_CALLBACK = new Callback() {
+        @SuppressWarnings("unused")
         public int callback(Pointer appleEvent, Pointer reply, Pointer refcon) {
             extractUrl(appleEvent);
             return 0;
         }
     };
 
-    public static String getUri() {
-        return uri;
-    }
-
+    /**
+     * Configures a handler method for events.
+     */
     public static void setHandler(OpenFileHandler handler) {
         if (!System.getProperty("os.name").toLowerCase().contains("mac")) {
             return;
         }
+
         openFileHandler = handler;
         try {
             // 'aevt' / 'odoc' – file open
@@ -117,7 +120,6 @@ public class MacosOpenFileListener {
     }
 
     static void extractPath(Pointer event) {
-        System.out.println("extractPath");
         try {
             AEDesc listDesc = new AEDesc();
 
@@ -156,14 +158,9 @@ public class MacosOpenFileListener {
                 }
 
                 String uriString = new String(buffer, 0, size.getValue());
-                System.out.println("extractPath: item " + i + " = " + uriString);
-
-                if (uri == null) {
-                    uri = uriString;
-                }
 
                 if (openFileHandler != null) {
-                    openFileHandler.openFile(uriString);
+                    openFileHandler.openUri(URI.create(uriString));
                 }
             }
 
@@ -172,9 +169,7 @@ public class MacosOpenFileListener {
         }
     }
 
-
     static void extractUrl(Pointer event) {
-        System.out.println("extractUrl 1");
         try {
             byte[] buffer = new byte[2048];
             IntByReference size = new IntByReference();
@@ -191,15 +186,14 @@ public class MacosOpenFileListener {
             );
 
             if (err != 0) {
-                System.out.println("extractUrl: AEGetParamPtr failed: " + err);
+                System.err.println("extractUrl: AEGetParamPtr failed: " + err);
                 return;
             }
 
             String url = new String(buffer, 0, size.getValue(), StandardCharsets.UTF_8);
 
-            uri = url;
             if (openFileHandler != null) {
-                openFileHandler.openFile(url);
+                openFileHandler.openUri(URI.create(url));
             }
         } catch (Exception e) {
             // Ignore

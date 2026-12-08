@@ -38,7 +38,7 @@ public final class MacosMovedFileListener implements AutoCloseable {
     private final Callback presentedItemOperationQueueCallback;
     private final Callback presentedItemDidMoveCallback;
 
-    public interface Foundation extends Library {
+    private interface Foundation extends Library {
         Foundation INSTANCE = Native.load("Foundation", Foundation.class);
 
         Pointer objc_getClass(String className);
@@ -46,7 +46,7 @@ public final class MacosMovedFileListener implements AutoCloseable {
         Pointer objc_msgSend(Pointer receiver, Pointer selector, Object... args);
     }
 
-    public interface ObjCRuntime extends Library {
+    private interface ObjCRuntime extends Library {
         ObjCRuntime INSTANCE = Native.load("objc", ObjCRuntime.class);
 
         Pointer objc_allocateClassPair(Pointer superclass, String name, int extraBytes);
