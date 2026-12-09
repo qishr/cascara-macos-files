@@ -25,7 +25,7 @@ java {
 }
 
 
-tasks.register('buildModule') {
+tasks.register('buildArtifact') {
     group = 'build'
     description = 'Builds cascara-macos-files'
 
